@@ -1,0 +1,6 @@
+.env
+.git
+node_modules
+*.zip
+*.sha256
+*.log

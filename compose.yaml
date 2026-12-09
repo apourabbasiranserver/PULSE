@@ -1,0 +1,26 @@
+services:
+  sentinel:
+    image: sentinel-cve-status:1.0.0
+    build: .
+    ports:
+      - "8888:8888"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8888
+      NVD_API_KEY: ${NVD_API_KEY:-}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

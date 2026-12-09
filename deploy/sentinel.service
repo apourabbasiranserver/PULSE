@@ -1,0 +1,23 @@
+[Unit]
+Description=Sentinel CVE and Status v1
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sentinel
+Group=sentinel
+WorkingDirectory=/opt/sentinel
+Environment=NODE_ENV=production
+EnvironmentFile=-/opt/sentinel/.env
+ExecStart=/usr/bin/node /opt/sentinel/server.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
