@@ -1,6 +1,6 @@
 services:
   sentinel:
-    image: sentinel-cve-status:1.0.0
+    image: sentinel-cve-status:1.1.0
     build: .
     ports:
       - "8888:8888"
@@ -9,6 +9,13 @@ services:
       HOST: 0.0.0.0
       PORT: 8888
       NVD_API_KEY: ${NVD_API_KEY:-}
+      AUTH_USERNAME: ${AUTH_USERNAME:?Run setup-auth first}
+      AUTH_PASSWORD_HASH: ${AUTH_PASSWORD_HASH:?Run setup-auth first}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      DATA_DIR: /app/data
+    volumes:
+      - pulse-data:/app/data
     restart: unless-stopped
     read_only: true
     tmpfs:
@@ -24,3 +31,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+volumes:
+  pulse-data:

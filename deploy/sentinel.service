@@ -1,5 +1,5 @@
 [Unit]
-Description=Sentinel CVE and Status v1
+Description=PULSE CVE and Status v1.1
 After=network-online.target
 Wants=network-online.target
 
@@ -9,6 +9,8 @@ User=sentinel
 Group=sentinel
 WorkingDirectory=/opt/sentinel
 Environment=NODE_ENV=production
+StateDirectory=pulse
+Environment=DATA_DIR=/var/lib/pulse
 EnvironmentFile=-/opt/sentinel/.env
 ExecStart=/usr/bin/node /opt/sentinel/server.mjs
 Restart=on-failure

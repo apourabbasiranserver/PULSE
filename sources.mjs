@@ -18,5 +18,6 @@ export function parseAtom(xml) {
 export function normalizeCve(cve) {
   const metrics = cve.metrics || {};
   const metric = (metrics.cvssMetricV31 || metrics.cvssMetricV30 || metrics.cvssMetricV40 || metrics.cvssMetricV2 || [])[0];
-  return { id: cve.id, title: cve.descriptions?.find(d => d.lang === 'en')?.value || 'Description pending', score: metric?.cvssData?.baseScore ?? null, severity: metric?.cvssData?.baseSeverity || metric?.baseSeverity || 'UNKNOWN', product: 'Linux ecosystem', os: 'Linux', patch: cve.references?.some(r => r.tags?.includes('Patch')) ? 'Patch reference' : 'Not verified', mitigation: 'Not verified', published: cve.published, refs: cve.references || [], url: `https://nvd.nist.gov/vuln/detail/${cve.id}`, status: 'Needs review' };
+  const description = cve.descriptions?.find(d => d.lang === 'en')?.value || 'Description pending';
+  return { id: cve.id, title: description, score: metric?.cvssData?.baseScore ?? null, severity: metric?.cvssData?.baseSeverity || metric?.baseSeverity || 'UNKNOWN', product: 'NVD', os: /windows/i.test(description) ? 'Windows' : /linux|ubuntu|debian|kernel/i.test(description) ? 'Linux' : 'Unknown', patch: cve.references?.some(r => r.tags?.includes('Patch')) ? 'Patch reference' : 'Not verified', mitigation: 'Not verified', published: cve.published, refs: cve.references || [], url: `https://nvd.nist.gov/vuln/detail/${cve.id}`, status: 'Needs review' };
 }

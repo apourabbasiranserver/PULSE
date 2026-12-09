@@ -1,100 +1,141 @@
-# Sentinel CVE / Status — v1.0.0
+# PULSE 1.1.0 — CVE / Status
 
-A dark, English-language dashboard with a fictional server inventory and live official data. Built with Node.js and browser-native HTML/CSS/JavaScript; no dependency installation required.
+پنل فارسی/انگلیسی، راست‌به‌چپ، با ورود نام کاربری/رمز و موجودی قابل ورود. Node.js 22+ (پیشنهاد: 24 LTS). بدون وابستگی npm یا مرحله build.
 
-## Run with npm (port 8888)
+## نصب با npm — پورت 8888
 
-Requires Node.js 22 or newer.
-
-```sh
+```bash
+git clone https://github.com/apourabbasiranserver/PULSE.git pulse-v1.1
+cd pulse-v1.1
+git checkout v1.1.0
 cp .env.example .env
+npm run setup-auth
 npm start
 ```
 
-Open `http://SERVER_IP:8888`. `npm start` loads `.env` if present. Default bind: `0.0.0.0:8888`; set `HOST=127.0.0.1` when running behind a local reverse proxy. No dependencies or build step are required. On Windows PowerShell use `Copy-Item .env.example .env` and `npm.cmd start` if script execution is restricted.
+`setup-auth` نام کاربری و رمز حداقل ۱۲ کاراکتری می‌خواهد؛ ورودی رمز مخفی است و به ترمینال تعاملی نیاز دارد. فقط هش salted scrypt در `.env` ذخیره می‌شود. رمز پیش‌فرض نداریم و برنامه بدون تنظیم ورود اجرا نمی‌شود. برای تغییر رمز، دستور را دوباره اجرا و برنامه را restart کنید. نشست‌های قبلی با restart باطل می‌شوند.
 
-## Run with Docker Compose
+آدرس: `http://SERVER_IP:8888`. برای بررسی پروسه: `curl -fsS http://127.0.0.1:8888/healthz`. این مسیر سلامت منابع رسمی را نمی‌سنجد.
 
-Requires Docker Engine and the Compose plugin:
+PowerShell: `Copy-Item .env.example .env` و در صورت محدودیت execution policy، `npm.cmd`.
 
-```sh
+## ارتقا از ZIP نسخهٔ 1.0.0 در مسیر فعلی شما
+
+ابتدا در ترمینالی که `npm start` نسخهٔ قبلی فعال است Ctrl+C بزنید. پوشهٔ قبلی را حذف نکنید.
+
+```bash
+cd /home/a.pourabbas/pulse
+git clone https://github.com/apourabbasiranserver/PULSE.git pulse-v1.1
+cd pulse-v1.1
+git checkout v1.1.0
 cp .env.example .env
+npm run setup-auth
+npm test
+npm start
+```
+
+اگر مخزن private است، clone نیازمند دسترسی GitHub شماست (SSH یا PAT امن؛ رمز حساب GitHub روی HTTPS پشتیبانی نمی‌شود). کلید NVD قبلی را در صورت نیاز دستی به `.env` جدید منتقل کنید؛ فایل تنظیمات نسخهٔ قبلی را روی این نسخه کپی نکنید. نسخهٔ 1.0 موجودی ساختگی داشت، بنابراین چیزی برای مهاجرت موجودی ندارد. triage محلی قدیمی خودکار وارد نمی‌شود.
+
+## Docker Compose
+
+پس از clone، روی سیستمی که Node دارد همان مراحل `cp` و `npm run setup-auth` را انجام دهید، سپس:
+
+```bash
 docker compose up -d --build
 docker compose ps
 docker compose logs -f --tail=100
 ```
 
-Open `http://SERVER_IP:8888`. Compose publishes port 8888 and restarts after a host reboot. The container runs as the non-root `node` user with a read-only filesystem. Optional `NVD_API_KEY` is passed from `.env`; do not copy `.env` into an image.
+اگر روی میزبان Node ندارید، قبل از Compose تنظیم ورود را با کانتینر انجام دهید (یک تصویر رسمی Node دانلود می‌کند):
 
-Stop: `docker compose down`. Rebuild after an update: `docker compose up -d --build`.
-
-## Linux installation and persistent service
-
-Install Node.js 22+ (24 LTS recommended) first, then:
-
-```sh
-unzip status-cve-v1.0.0.zip -d /opt
-cd /opt/status-cve-v1.0.0
+```bash
 cp .env.example .env
-npm start
+docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/app" -w /app node:24-alpine npm run setup-auth
+docker compose up -d --build
 ```
 
-For systemd, stop the manual process with Ctrl+C first. On a fresh install:
+موجودی در volume پایدار `pulse-data` داخل `/app/data` ذخیره می‌شود؛ `docker compose down` آن را حذف نمی‌کند. **از `down -v` استفاده نکنید مگر عمداً بخواهید داده پاک شود.** npm و Docker را هم‌زمان روی 8888 اجرا نکنید. کانتینر non-root، با root filesystem فقط‌خواندنی و volume قابل نوشتن است. در این محیط توسعه Docker در دسترس نبود، بنابراین اجرای کانتینر تأیید نشده است.
 
-```sh
+## ورود داده‌های واقعی
+
+در هر دو تب روی **مدیریت و ورود داده** کلیک کنید:
+
+1. ثبت دستی سرور، یا انتخاب فایل JSON، یا ویرایش مستقیم JSON.
+2. پیش‌نمایش تعداد رکوردها؛ اعتبارسنجی نام یکتا، نوع فیلدها و ارائه‌دهنده روی سرور انجام می‌شود.
+3. **ذخیرهٔ کل موجودی** بعد از تأیید، تمام موجودی را جایگزین می‌کند؛ سقف درخواست ۱ MiB و ۲۰۰۰ سرور.
+4. با **خروجی / بکاپ** آرایهٔ موجودی ذخیره‌شده را دانلود کنید؛ قابل ورود مجدد است.
+
+قالب فایل (تمام نام فیلدها انگلیسی؛ مقادیر متنی):
+
+```json
+[
+  {
+    "hostname": "YOUR-REAL-HOSTNAME",
+    "provider": "OVHcloud",
+    "datacenter": "GRA-1",
+    "rack": "G101 A01",
+    "kind": "dedicated",
+    "os": "Ubuntu 24.04",
+    "services": "OpenSSH, Nginx",
+    "versions": "openssh-server: exact installed package build"
+  }
+]
+```
+
+این فقط نمونهٔ **قالب** است؛ به‌صورت پیش‌فرض در برنامه وارد نمی‌شود. `hostname` اجباری و یکتاست؛ `provider` باید `OVHcloud`، `Hetzner` یا `Other` باشد. سایر فیلدها اختیاری‌اند. رمز و token سرورها را در موجودی قرار ندهید. کد دیتاسنتر و رک باید با منبع همسان باشد؛ تطبیق خودکار alias نداریم.
+
+### API برای ارسال داده از سیستم دیگر
+
+همان اعتبارسنجی و جایگزینی کامل موجودی در API برقرار است. ابزار `jq` برای نمونهٔ زیر لازم است. `inventory.json` باید آرایهٔ بالا باشد. فایل login را با permission محدود بسازید و پس از استفاده پاک کنید؛ محتوای آن `{ "username": "...", "password": "..." }` است. از HTTPS استفاده کنید:
+
+```bash
+BASE=https://pulse.example.com
+umask 077
+curl --fail-with-body -sS -c cookies.txt -H 'Content-Type: application/json' \
+  --data-binary @login.json "$BASE/api/login" > session.json
+CSRF=$(jq -r .csrf session.json)
+curl --fail-with-body -sS -b cookies.txt "$BASE/api/inventory" > inventory-backup.json
+jq '{items: .}' inventory.json > request.json
+curl --fail-with-body -sS -b cookies.txt -X PUT \
+  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \
+  --data-binary @request.json "$BASE/api/inventory"
+```
+
+مسیرها: `POST /api/login`، `GET /api/session`، `POST /api/logout`، `GET/PUT /api/inventory`، `GET /api/nvd`، `GET /api/ovh`، `GET /api/hetzner`. تمام APIها غیر از login به نشست معتبر نیاز دارند و عملیات نوشتن به CSRF نیاز دارد. این نسخه حساب مشترک اپراتور دارد؛ مدیریت چندکاربر، RBAC و API token ندارد.
+
+## داده‌ها واقعاً از کجا می‌آیند؟
+
+- **CVE:** NIST NVD، ۱۰۰ رکورد اول منتشرشده در ۳۰ روز گذشته، نه همهٔ CVEها و نه الزاماً جدیدترین ۱۰۰ مورد. تعداد کل upstream نمایش داده می‌شود. `NVD_API_KEY` اختیاری است؛ محدودیت نرخ NVD ممکن است خطا بدهد.
+- **OVH:** فقط صفحات VMS برای GRA-1، RBX-1 و SBG-3؛ تعداد رک‌های flagged یا unknown به معنی قطعی سرور یا دیتاسنتر نیست. فید اصلی `status-ovhcloud.com` و زیردسته‌های اختصاصی/VPS/شبکه هنوز پیاده نشده‌اند.
+- **Hetzner:** فید رسمی `https://status.hetzner.com/en.atom`؛ اطلاعیه‌های نگهداری و اطلاعات هم دارد، نه صرفاً قطعی.
+- کش سمت سرور ۵ دقیقه است؛ Sync این کش را دور نمی‌زند. شکست دریافت به‌صراحت unavailable/stale نشان داده می‌شود، بدون جایگزین mock.
+- توضیح و عنوان اصلی منابع ترجمهٔ ماشینی نمی‌شوند. فونت فارسی Vazirmatn از Google Fonts دریافت می‌شود؛ در صورت قطع دسترسی Tahoma/system fallback داریم.
+
+**مهم:** پیشنهاد ارتباط سرور با CVE فقط بر اساس کلمات OS/سرویس است؛ نسخه‌های واردشده به‌صورت خودکار با CPE یا backport تطبیق داده نمی‌شوند. هیچ اسکن، وصله‌کردن، probe سلامت یا تأیید آسیب‌پذیری انجام نمی‌شود. فقط اطلاعات خودتان وارد موجودی می‌شود و اتصال به دیتابیس Tech Dashboard پیاده نشده است. Mitigation همچنان «تأیید نشده» است و مرجع Patch تأیید نصب وصله نیست. وضعیت رسیدگی CVE فقط در localStorage مرورگر است و بین کاربران همگام نمی‌شود؛ خروجی CVE شامل این وضعیت است اما restore ندارد.
+
+## ذخیره‌سازی، بکاپ و اجرای دائمی
+
+در npm پیش‌فرض `data/inventory.json` است؛ `DATA_DIR` برای تغییر مسیر. داده با نوشتن فایل موقت و rename ذخیره می‌شود. فقط یک پروسه/replica از برنامه را به یک پوشهٔ داده متصل کنید؛ این ذخیره‌ساز برای چندنویسنده یا clustering نیست. JSON import جایگزین کامل است و merge انجام نمی‌دهد. بکاپ منظم از موجودی با خروجی UI یا کپی فایل پس از توقف سرویس، و بکاپ امن از `.env` بگیرید. هنگام ارتقا DATA_DIR یا volume قبلی را حفظ کنید.
+
+فایل `deploy/sentinel.service` برای systemd موجود است. آن را برای مسیر نصب خود تنظیم کنید. نمونهٔ زیر فرض می‌کند پروژه در `/opt/pulse-v1.1` کپی شده، `.env` تنظیم شده، و Node در `/usr/bin/node` است:
+
+```bash
 sudo useradd --system --no-create-home --shell /usr/sbin/nologin sentinel
-sudo ln -s /opt/status-cve-v1.0.0 /opt/sentinel
-sudo chown root:sentinel /opt/sentinel/.env
-sudo chmod 640 /opt/sentinel/.env
-command -v node
+sudo ln -s /opt/pulse-v1.1 /opt/sentinel
+sudo chown root:sentinel /opt/pulse-v1.1/.env
+sudo chmod 640 /opt/pulse-v1.1/.env
 sudo cp /opt/sentinel/deploy/sentinel.service /etc/systemd/system/sentinel.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now sentinel
-sudo systemctl status sentinel
 sudo journalctl -u sentinel -f
 ```
 
-The service assumes Node at `/usr/bin/node`; change `ExecStart` to the absolute path returned by `command -v node` if different. Do not replace an existing `/opt/sentinel` path without checking it. Do not run Docker and npm/systemd on port 8888 at the same time.
+روی مسیر یا کاربر موجود بدون بررسی دوباره عملیات ایجاد انجام ندهید. `StateDirectory=pulse` موجودی را در `/var/lib/pulse` نگه می‌دارد. systemd با `ProtectHome=true` نمی‌تواند از مسیر `/home/...` سرویس بدهد؛ برای آن از `/opt` استفاده کنید. مسیر واقعی `node` را با `command -v node` بررسی کنید. اجرای foreground با npm با بسته‌شدن SSH متوقف می‌شود.
 
-Health check: `curl -fsS http://127.0.0.1:8888/healthz` returns application version and process health, not upstream provider health.
+### امنیت
 
-## Security, storage and operations
+ورود با کوکی HttpOnly/SameSite، نشست ۱۲ساعته در حافظه، CSRF و محدودیت ۱۰ تلاش ورود در ۱۵ دقیقه برای هر IP اتصال پیاده شده است. پشت reverse proxy همهٔ کاربران ممکن است همان IP پروکسی را داشته باشند؛ این محدودسازی محافظه‌کارانه است. بعد از restart نشست‌ها پاک می‌شوند. TLS را با reverse proxy تنظیم کنید و در `.env` مقدار `COOKIE_SECURE=true` و `PUBLIC_ORIGIN=https://pulse.example.com` قرار دهید. بدون TLS رمز روی شبکه امن نیست؛ HTTP فقط برای شبکهٔ خصوصی/آزمایش. پشت proxy محلی `HOST=127.0.0.1` و در Compose پورت `127.0.0.1:8888:8888` تنظیم کنید. پورت Docker می‌تواند از قوانین برخی فایروال‌های میزبان عبور کند.
 
-**There is no built-in login in v1.** Keep the app behind a VPN or an authenticated HTTPS reverse proxy; do not expose it to the public Internet unprotected. Restrict 8888 to trusted clients. Docker-published ports may bypass some host firewall rules; if using a local proxy, change the Compose mapping to `127.0.0.1:8888:8888` and proxy to that address.
+### تست و بازگشت
 
-No production inventory database is connected. Cache is in memory and is cleared on restart. Triage is saved only in each browser's localStorage, not shared between operators; browser-data deletion loses it. JSON export includes the current filtered dataset and triage state, but there is no restore/import feature in v1. Back up `.env` securely and keep the previous release ZIP. There is no database migration. Rollback: stop the new service/container and run the previous artifact on the same port; keep a copy of browser triage before changes.
-
-Outbound HTTPS to NVD, Hetzner and OVH VMS is required. Cache TTL is five minutes. The Sync button respects this cache and is not a forced upstream refetch. Source errors display unavailable or stale data, not fabricated healthy results.
-
-## Verification
-
-```powershell
-node --test
-```
-
-## Features
-
-- Exactly two sections: **CVE** and **Status**. Example servers appear in related-item details, not a separate inventory page.
-- CVE keyword, severity, OS, remediation, minimum CVSS, and provider filters.
-- Curated CVE examples with explicitly fictional server associations.
-- Separate live NVD Linux watch: last 30 days, capped at 30 records, not exhaustive.
-- OVH VMS rack observations for GRA-1, RBX-1, and SBG-3, with rack detail grid and official links.
-- Official Hetzner Atom notices with full details and source timestamps.
-- Local triage status persistence and filtered JSON export.
-- Keyboard search shortcut `/`, accessible native dialogs, and reduced-motion support.
-
-## Data boundaries
-
-All server names, OS selections, services, and CVE associations are examples. No server connections, version collection, uptime probes, patch execution, or alert delivery are implemented. CVE applicability requires exact package builds, distribution advisories, and backport handling.
-
-Live NVD remediation is reported as **Patch reference** only when NVD tags a reference as a patch. This is not verification that a fixed package exists for a particular OS. Other patch and mitigation metadata remain **Not verified**.
-
-OVH rack flags must not be interpreted as a datacenter outage or proof that an example server is down. Hetzner feed entries are notices, not automatically classified active outages; service and location impact need review.
-
-The three fixed, read-only backend routes are `/api/nvd`, `/api/ovh`, and `/api/hetzner`. Upstream requests time out, successful data is cached in memory for five minutes, and failed refreshes return explicitly stale cached data or an unavailable error. No arbitrary URL proxy is exposed. Optional `NVD_API_KEY` is read server-side from the environment and never sent to the browser.
-
-NVD data use does not imply NVD endorsement. Official sources: https://nvd.nist.gov/, https://vms.status-ovhcloud.com/, https://status.hetzner.com/en.atom.
-
-The umbrella OVH status page and separate Bare Metal / VPS / Network incident feeds are **not integrated in v1**. The OVH adapter currently covers only the three VMS rack pages listed above. Integration with the existing Tech Dashboard database, automatic software inventory matching, authentication and shared triage are not implemented.
-
-Fonts load from Google Fonts with a system-font fallback. The interface otherwise has no frontend runtime dependencies.
+`npm test` و `node --check public/app.js`. Docker را روی میزبان Docker با `docker compose config` و build/health check بررسی کنید. بازگشت: این سرویس را متوقف و پوشه/نسخهٔ قبلی را اجرا کنید؛ نسخهٔ 1.0 احراز هویت ندارد، پس نباید روی اینترنت عمومی قرار بگیرد. فایل `.env` و داده‌های جدید را قبل از هر rollback نگه دارید.

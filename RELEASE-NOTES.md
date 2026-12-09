@@ -1,3 +1,13 @@
+# v1.1.0 — 2026-12-09
+
+- Persian default with RTL layout, English toggle and larger typography.
+- Required username/password setup, salted scrypt password hash, HttpOnly session cookie, CSRF checks and login throttling. No default password. Existing 1.0 deployments must run `npm run setup-auth` before startup.
+- Empty initial inventory, manual entry, JSON import/preview/export and authenticated GET/PUT API.
+- Atomic server-side JSON persistence; Docker data volume and systemd state directory.
+- Removed curated CVEs and fictional server data from the application.
+- NVD watch now reads the first 100 published records in the last 30 days without a Linux-only query. Not exhaustive. Keyword-only asset suggestions remain unconfirmed; package versions are not automatically assessed.
+- OVH remains VMS-only; vendor descriptions retain their original language; CVE triage remains browser-local.
+
 # v1.0.0 — 2026-12-09
 
 First installable release of the approved two-section CVE / Status prototype.
