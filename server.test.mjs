@@ -17,7 +17,9 @@ test('release serves two sections, health and safe routes on configured port', a
       child.stdout.once('data', () => { clearTimeout(timeout); resolve(); });
     });
     const base = 'http://127.0.0.1:18888';
-    assert.deepEqual(await (await fetch(`${base}/healthz`)).json(), { status: 'ok', version: '1.1.0' });
+    assert.deepEqual(await (await fetch(`${base}/healthz`)).json(), { status: 'ok', version: '1.2.0' });
+    assert.match((await fetch(`${base}/brand.svg`)).headers.get('content-type'), /^image\/svg\+xml(?:;|$)/);
+    assert.equal((await fetch(`${base}/theme.css`)).status,200);
     const home = await fetch(base);
     assert.equal(home.status, 200);
     assert.equal(home.headers.get('x-content-type-options'), 'nosniff');

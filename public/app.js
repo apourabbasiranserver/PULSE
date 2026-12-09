@@ -3,6 +3,49 @@ const dialog = document.querySelector('#details');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let lang = localStorage.getItem('pulse-lang') || 'fa';
 const t = (fa,en) => lang === 'fa' ? fa : en;
+const version = '1.2.0';
+const paths = {shield:'M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7z M8 12l3 3 5-6',activity:'M2 12h5l3-8 4 16 3-8h5',server:'M3 3h18v7H3z M3 14h18v7H3z M7 6h1 M7 17h1 M12 6h5 M12 17h5',globe:'M3 12h18 M12 3c-8 5-8 13 0 18 M12 3c8 5 8 13 0 18',refresh:'M20 7v5h-5 M4 17v-5h5 M6 7a7 7 0 0 1 11-2l3 3 M4 16l3 3a7 7 0 0 0 11-2',download:'M12 3v12 M7 10l5 5 5-5 M4 17v4h16v-4',arrow:'M5 12h14 M14 7l5 5-5 5',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',search:'M15 15l6 6 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0'};
+const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${name==='globe'?'<circle cx="12" cy="12" r="9"/>':''}<path d="${paths[name]||paths.activity}"/></svg>`;
+const brand = () => `<img src="/brand.svg" width="44" height="44" alt=""><span>PULSE<span class="brand-period">.</span></span>`;
+function polishLogin() {
+  document.title=`PULSE · ${version}`;
+  const shell=document.querySelector('.login-shell');
+  shell.insertAdjacentHTML('afterbegin',`<section class="login-art"><div class="brand">${brand()}</div><div class="signal-art" aria-hidden="true"><div class="signal-ring"></div><div class="signal-ring inner"></div><img src="/brand.svg" width="112" height="112" alt=""><span class="signal-node n1">${icon('server')}</span><span class="signal-node n2">${icon('globe')}</span><span class="signal-node n3">${icon('shield')}</span></div><div class="eyebrow">INFRASTRUCTURE INTELLIGENCE</div><h2>${t('وضوح بیشتر. نگرانی کمتر.','More clarity. Less noise.')}</h2><p>${t('آسیب‌پذیری‌ها و اطلاعیه‌های زیرساخت، در یک فضای یکپارچه.','Vulnerabilities and infrastructure notices, in one focused workspace.')}</p><div class="login-tags"><span>${icon('shield')} NIST NVD</span><span>OVHcloud</span><span>Hetzner</span></div></section>`);
+  document.querySelector('#login h1').innerHTML=`${icon('lock')} ${t('خوش آمدید','Welcome back')}`;
+  document.querySelector('#login [type=submit]').insertAdjacentHTML('beforeend',icon('arrow'));
+}
+function metrics() {
+ const cves=sources.nvd?.items, notices=sources.hetzner?.items;
+ const items=page==='CVE'?[
+ ['server',t('سرورهای شما','Your servers'),inventory.length,t('موجودی ثبت‌شده؛ نه اسکن خودکار','Registered inventory; not an automatic scan'),'green'],
+ ['shield',t('رکوردهای NVD','NVD records'),cves?.length??'—',t('داده‌های دریافت‌شده در بازهٔ انتخابی','Fetched records in the watch window'),'blue'],
+ ['activity',t('شدت بحرانی','Critical severity'),cves?cves.filter(c=>c.severity==='CRITICAL').length:'—',t('در دادهٔ NVD؛ نه موارد تأییدشدهٔ شما','In NVD data; not confirmed exposure'),'red'],
+ ['download',t('مرجع وصله','Patch references'),cves?cves.filter(c=>c.patch==='Patch reference').length:'—',t('نیازمند بررسی راهنمای فروشنده','Vendor advisory review required'),'amber']
+ ]:[
+ ['globe',t('منابع زنده','Live sources'),['ovh','hetzner'].filter(k=>sources[k]?.mode==='live').length+'/2',t('وضعیت دسترسی به منابع رسمی','Official source availability'),'green'],
+ ['server',t('دیتاسنترهای VMS','VMS datacenters'),sources.ovh?.items?.filter(x=>!x.error).length??'—',t('محل‌های دارای داده؛ نه وضعیت سلامت','Locations with data; not health'),'blue'],
+ ['activity',t('اطلاعیه‌های Hetzner','Hetzner notices'),notices?.length??'—',t('شامل نگهداری و اطلاع‌رسانی','Includes maintenance and information'),'amber'],
+ ['server',t('سرورهای شما','Your servers'),inventory.length,t('دامنهٔ اثر باید بررسی شود','Impact scope must be verified'),'green']
+ ];
+ return `<section class="metrics" aria-label="${t('خلاصهٔ داده‌ها','Data summary')}">${items.map(([i,label,value,note,color])=>`<div class="metric metric-${color}"><div class="metric-label">${label}<span class="metric-icon">${icon(i)}</span></div><div class="metric-value">${value}</div><div class="metric-caption"><span class="dot ${color}"></span>${note}</div></div>`).join('')}</section>`;
+}
+function polishWorkspace() {
+ document.title=`PULSE · ${page} · ${version}`;
+ document.querySelector('.brand').innerHTML=brand();
+ document.querySelectorAll('[data-page]').forEach(el=>{el.insertAdjacentHTML('afterbegin',icon(el.dataset.page==='CVE'?'shield':'activity'));el.setAttribute('aria-current',el.dataset.page===page?'page':'false');});
+ const names={nvd:'NIST NVD',ovh:'OVHcloud',hetzner:'Hetzner'};
+ document.querySelector('.sidebar-section').innerHTML=`<div class="nav-label">${t('منابع متصل','CONNECTED SOURCES')}</div>${['nvd','ovh','hetzner'].map(k=>`<div class="source-identity"><span class="provider-mark ${k}">${{nvd:'N',ovh:'OVH',hetzner:'H'}[k]}</span><span>${names[k]}</span>${status(k)}</div>`).join('')}`;
+ document.querySelector('.sidebar-bottom p').innerHTML=`<span class="avatar">${esc(session.username.slice(0,2).toUpperCase())}</span><span>${esc(session.username)}<small>v${version} · ${t('فضای عملیاتی','Operations workspace')}</small></span>`;
+ document.querySelector('.topbar').innerHTML=`<span class="breadcrumb">${icon('globe')} ${t('فضای کاری','Workspace')} <span>/</span> <b>${page}</b></span><span class="official-label"><span class="dot green"></span>${t('منابع رسمی · بدون دادهٔ ساختگی','Official sources · no mock data')}</span>`;
+ document.querySelector('.page-heading h1').insertAdjacentHTML('beforebegin',`<div class="eyebrow">${page==='CVE'?'SECURITY INTELLIGENCE':'PROVIDER OBSERVABILITY'}</div>`);
+ document.querySelector('#sync').insertAdjacentHTML('afterbegin',icon('refresh'));
+ document.querySelector('#inventory').insertAdjacentHTML('afterbegin',icon('server'));
+ document.querySelector('.context-row').insertAdjacentHTML('afterend',metrics());
+ const exp=document.querySelector('#export');if(exp)exp.insertAdjacentHTML('afterbegin',icon('download'));
+ document.querySelectorAll('.panel-heading h2').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(page==='CVE'?'shield':'globe')));
+ document.querySelectorAll('td .badge').forEach(el=>{if(['CRITICAL','HIGH','MEDIUM','LOW','UNKNOWN'].includes(el.textContent))el.classList.add('severity-'+el.textContent.toLowerCase());});
+ document.querySelectorAll('.feed-item').forEach(el=>el.insertAdjacentHTML('afterbegin',`<span class="feed-symbol">${icon(el.hasAttribute('data-notice')?'activity':'server')}</span>`));
+}
 let session, inventory = [], sources = {}, page = 'CVE', busy = false;
 let filters = {query:'',severity:'',os:'',min:0,patch:''};
 let triage = {}; try { triage = JSON.parse(localStorage.getItem('pulse-triage') || '{}'); } catch {}
@@ -18,11 +61,12 @@ function switchLang() { lang=lang==='fa'?'en':'fa'; localStorage.setItem('pulse-
 function loginView(error='') {
   language();
   app.innerHTML=`<main class="login-shell"><form id="login" class="panel login-panel"><h1>PULSE <small>1.1.0</small></h1><p>${t('ورود به پنل آسیب‌پذیری و وضعیت زیرساخت','Sign in to CVE & infrastructure status')}</p><label>${t('نام کاربری','Username')}<input name="username" autocomplete="username" required maxlength="64" dir="ltr"></label><label>${t('رمز عبور','Password')}<input type="password" name="password" autocomplete="current-password" required maxlength="256" dir="ltr"></label><p role="alert">${esc(error)}</p><button class="button" type="submit">${t('ورود','Sign in')}</button><button class="text-button" type="button" id="language">English / فارسی</button></form></main>`;
+  polishLogin();
   document.querySelector('#language').onclick=switchLang;
   document.querySelector('#login').onsubmit=async e=>{e.preventDefault(); const f=new FormData(e.target); const button=e.target.querySelector('[type=submit]'); button.disabled=true; try { session=await api('/api/login','POST',Object.fromEntries(f)); await start(); } catch(error) { loginView(t('ورود ناموفق: ','Login failed: ')+error.message); }};
 }
 const badge = value => `<span class="badge">${esc(value)}</span>`;
-const status = key => badge(({live:t('زنده','Live'),stale:t('کش قدیمی','Stale'),unavailable:t('در دسترس نیست','Unavailable')})[sources[key]?.mode] || t('در حال دریافت','Loading'));
+const status = key => `<span class="badge source-state ${sources[key]?.mode==='live'?'green':'amber'}"><span class="dot"></span>${({live:t('زنده','Live'),stale:t('کش قدیمی','Stale'),unavailable:t('در دسترس نیست','Unavailable')})[sources[key]?.mode] || t('در حال دریافت','Loading')}</span>`;
 function matches(c) {
   const text=(c.title+' '+c.id).toLowerCase();
   return inventory.filter(s=>[s.os,...s.services.split(/[,;·]/)].map(x=>x.trim().toLowerCase()).filter(x=>x.length>=4).some(x=>text.includes(x)));
@@ -33,6 +77,7 @@ function render() {
   if(!session)return loginView();
   language(); document.title=`PULSE · ${page} · 1.1.0`;
   app.innerHTML=`<aside class="sidebar"><a class="brand" href="/">PULSE<span class="brand-period">.</span></a><p>${t('امنیت و وضعیت زیرساخت','Infrastructure security & status')}</p><nav>${['CVE','Status'].map(p=>`<button class="nav-item ${p===page?'active':''}" data-page="${p}">${p==='CVE'?t('آسیب‌پذیری‌ها / CVE','CVE'):t('وضعیت / Status','Status')}</button>`).join('')}</nav><div class="sidebar-section"><h3>${t('منابع رسمی','Official sources')}</h3>${['nvd','ovh','hetzner'].map(k=>`<p>${k.toUpperCase()} ${status(k)}</p>`).join('')}</div><div class="sidebar-bottom"><p>${esc(session.username)} · v1.1.0</p><button class="button" id="language">English / فارسی</button><button class="text-button" id="logout">${t('خروج','Sign out')}</button></div></aside><div class="main-shell"><header class="topbar"><b>${page}</b><span>${t('بدون دادهٔ ساختگی','No mock data')}</span></header><main><div class="page-heading"><div><h1>${page==='CVE'?t('آسیب‌پذیری‌ها','Vulnerabilities'):t('وضعیت ارائه‌دهندگان','Provider status')}</h1><p>${t('دادهٔ رسمی با زمان دریافت مشخص؛ بدون اسکن خودکار سرورها','Official data with fetch timestamps; no automatic server scanning')}</p></div><button class="button" id="sync" ${busy?'disabled':''}>${busy?t('در حال دریافت…','Syncing…'):t('همگام‌سازی منابع','Sync sources')}</button></div><div class="context-row"><span>${inventory.length} ${t('سرور ثبت‌شده','registered servers')}</span><button class="button" id="inventory">${t('مدیریت و ورود داده','Manage / import inventory')}</button></div>${page==='CVE'?cvePanel():statusPanel()}<footer>${t('وضعیت ارائه‌دهنده، سلامت سرور نیست. تطبیق کلمات فقط پیشنهاد بررسی است.','Provider status is not server health. Keyword matches are review suggestions only.')}</footer></main></div>`;
+  polishWorkspace();
   document.querySelectorAll('[data-page]').forEach(el=>el.onclick=()=>{page=el.dataset.page;render();});
   document.querySelector('#language').onclick=switchLang;
   document.querySelector('#logout').onclick=async()=>{try{await api('/api/logout','POST',{});session=null;inventory=[];sources={};dialog.close();loginView();}catch(e){alert(e.message);}};

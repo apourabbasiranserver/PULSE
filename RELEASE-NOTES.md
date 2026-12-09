@@ -1,3 +1,11 @@
+# v1.2.0 — 2026-12-09
+
+- Restored visual identity: custom SVG shield/pulse logo, favicon, navigation icons and branded provider marks.
+- Graphite/mint theme, severity colors, more readable tables, source indicators and illustrated login page.
+- Added four summary cards per section, calculated only from registered inventory and fetched source data. Missing source data stays unknown; counts never imply confirmed server exposure.
+- Persian RTL, English, large typography, authentication, import/export and storage are retained. No data migration required from v1.1.0; preserve .env and DATA_DIR / Docker volume.
+- Local preview and tests verified; Docker execution requires verification on a Docker host.
+
 # v1.1.0 — 2026-12-09
 
 - Persian default with RTL layout, English toggle and larger typography.

@@ -31,7 +31,7 @@ const sources = {
   }
 };
 async function remote(url, json = false) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(18000), headers: { 'User-Agent': 'PULSE/1.1.0', ...(process.env.NVD_API_KEY && url.includes('nist.gov') ? { apiKey: process.env.NVD_API_KEY } : {}) } });
+  const response = await fetch(url, { signal: AbortSignal.timeout(18000), headers: { 'User-Agent': 'PULSE/1.2.0', ...(process.env.NVD_API_KEY && url.includes('nist.gov') ? { apiKey: process.env.NVD_API_KEY } : {}) } });
   if (!response.ok) throw new Error(`Source returned HTTP ${response.status}`);
   return json ? response.json() : response.text();
 }
@@ -50,7 +50,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const json = (data, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
   if (url.pathname === '/healthz') {
-    return json({ status: 'ok', version: '1.1.0' });
+    return json({ status: 'ok', version: '1.2.0' });
   }
   const session = authenticate(req);
   if (!['GET','HEAD'].includes(req.method)) {
@@ -96,7 +96,7 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
-  const files = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
+  const files = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/theme.css': ['theme.css', 'text/css'], '/brand.svg': ['brand.svg', 'image/svg+xml'] };
   const file = files[url.pathname];
   if (!file) { res.writeHead(404); return res.end('Not found'); }
   try { res.setHeader('Content-Type', `${file[1]}; charset=utf-8`); res.end(await readFile(new URL(file[0], root))); }
@@ -107,7 +107,7 @@ const server = http.createServer(async (req, res) => {
    res.end(JSON.stringify({ error: 'Request could not be processed. Check input or server logs.' }));
  }
 });
-server.listen(port, host, () => console.log(`PULSE v1.1.0 listening on http://${host}:${port}`));
+server.listen(port, host, () => console.log(`PULSE v1.2.0 listening on http://${host}:${port}`));
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(1), 10000).unref();

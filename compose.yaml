@@ -1,6 +1,6 @@
 services:
   sentinel:
-    image: sentinel-cve-status:1.1.0
+    image: sentinel-cve-status:1.2.0
     build: .
     ports:
       - "8888:8888"
